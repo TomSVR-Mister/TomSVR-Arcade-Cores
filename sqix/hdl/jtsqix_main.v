@@ -28,6 +28,7 @@ module jtsqix_main(
     input              mcu,
     input              bl,      // 8031 bootleg (sqixb1): ports 0/2 replaced by glue on port 1
     output             z80_sem, mcu_sem,
+    output reg         flip,    // board flip latch: MCU P2 bit 4 (74LS174 @1J d5), clocked like Z80 run; port 0408 D0 (inverted) on no-MCU bootlegs
     input              cen_mcu,
     input       [11:0] prog_addr,
     input       [ 7:0] prog_data,
@@ -116,16 +117,21 @@ assign mcu_sem = mcu_has_written;
 
 always @(posedge clk) begin
     if( rst ) begin
-        z80_run <= 1; z80_has_written <= 0; mcu_has_written <= 0; p2_l <= 8'hff;
+        z80_run <= 1; z80_has_written <= 0; mcu_has_written <= 0; p2_l <= 8'hff; flip <= 0;
     end else begin
         p2_l <= mcu_p2;
         if( mcu ) begin
             if( p2_l[0] && !mcu_p2[0] ) begin
                 z80_run         <= mcu_p2[5];
                 mcu_has_written <= mcu_p2[6];
+                flip            <= mcu_p2[4];
             end
             if( p2_l[7] && !mcu_p2[7] ) z80_has_written <= 0;
             if( reg_cs && A[7:0]==8'h08 && !rd_n ) z80_has_written <= 1;
+        end else begin
+            // no-MCU bootlegs (sqixb2, perestro, perestrof): the Z80 writes the flip latch at port 0408, D0 low = flip
+            // (the game writes 00 with the Flip Screen DIP on, FF with it off)
+            if( reg_cs && A[7:0]==8'h08 && !wr_n ) flip <= ~cpu_dout[0];
         end
     end
 end

@@ -12,14 +12,14 @@ wire [ 7:0] p1, p2, system;
 wire [ 8:0] vdump;
 wire [ 1:0] tbank;
 wire        bpage, hs_start;
-wire        z80_sem, mcu_sem;
+wire        z80_sem, mcu_sem, flip;
 reg         shuf, mcu, bl;
 
 always @(posedge clk) if( header && prog_we && prog_addr[1:0]==0 ) { bl, mcu, shuf } <= prog_data[2:0];
 // e000-e0ff (sprites) is mirrored into a second RAM for the sprite engine
 wire        spr_wr = ram_we && ram_addr[12:8]==0;
 
-assign dip_flip   = 1'b0;
+assign dip_flip   = flip;
 assign debug_view = 8'd0;
 assign spr_addr   = { 2'd0, ram_addr[7:0] };
 assign spr_we     = spr_wr;
@@ -47,6 +47,7 @@ jtsqix_main u_main(
     .bl          ( bl           ),
     .z80_sem     ( z80_sem      ),
     .mcu_sem     ( mcu_sem      ),
+    .flip        ( flip         ),
     .cen_mcu     ( cen_6        ),
     .prog_addr   ( prog_addr[11:0] ),
     .prog_data   ( prog_data    ),
@@ -82,6 +83,7 @@ jtsqix_video u_video(
     .tbank           ( tbank           ),
     .bpage           ( bpage           ),
     .shuf            ( shuf            ),
+    .flip            ( flip            ),
     .ram_video_addr  ( ram_video_addr  ),
     .ram_video_dout  ( ram_video_dout  ),
     .spr_video_addr  ( spr_video_addr  ),

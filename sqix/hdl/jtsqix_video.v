@@ -19,6 +19,7 @@ module jtsqix_video(
     input       [ 1:0] tbank,
     input              bpage,
     input              shuf,        // Perestroika Girls graphics byte shuffle
+    input              flip,        // board flip screen: render line 255-v, read line buffers right to left
 
     output      [12:0] ram_video_addr,
     input       [ 7:0] ram_video_dout,
@@ -62,6 +63,9 @@ initial vdump = 0;
 assign LHBL     = hbl_sh[2];
 assign LVBL     = vbl_sh[2];
 assign hs_start = pxl_cen && hdump==0 && !hs_l;
+// flip screen on the 256x256 layout: source row 255-y, source column 255-x
+wire [ 7:0] hrd  = hdump[7:0] ^ {8{flip}};
+wire [ 7:0] vsrc = vrender[7:0] ^ {8{flip}};
 
 always @(posedge clk) if( pxl_cen ) hs_l <= hdump==0;
 
@@ -108,7 +112,7 @@ always @(posedge clk) begin
         tst <= T_IDLE; gfx_cs <= 0;
     end else case( tst )
         T_IDLE: if( hs_start ) begin
-            ty <= vrender[7:0]; tlbuf <= vrender[0]; tcol <= 0; trd <= 0; twc <= 0; tst <= T_RD;
+            ty <= vsrc; tlbuf <= vrender[0]; tcol <= 0; trd <= 0; twc <= 0; tst <= T_RD;
         end
         T_RD: begin     // code then attribute, one clock of BRAM latency each
             twc <= twc + 1'd1;
@@ -147,7 +151,7 @@ jtframe_dual_ram #(.DW(9),.AW(9)) u_tbuf(
     .q0     (           ),
     .clk1   ( clk       ),
     .data1  ( 9'd0      ),
-    .addr1  ( { vdump[0], hdump[7:0] } ),
+    .addr1  ( { vdump[0], hrd } ),
     .we1    ( 1'b0      ),
     .q1     ( tq        )
 );
@@ -181,7 +185,7 @@ always @(posedge clk) begin
         sst <= S_IDLE; sprom_cs <= 0;
     end else case( sst )
         S_IDLE: if( hs_start ) begin
-            sy_line <= vrender[7:0]; slbuf <= vrender[0]; sent <= 0; sb <= 2; swc <= 0; sst <= S_Y;
+            sy_line <= vsrc; slbuf <= vrender[0]; sent <= 0; sb <= 2; swc <= 0; sst <= S_Y;
         end
         S_Y: begin      // byte 2 (y) arrives after one clock
             swc <= swc + 1'd1;
@@ -241,14 +245,14 @@ jtframe_dual_ram #(.DW(8),.AW(9)) u_sbuf(
     .q0     (           ),
     .clk1   ( clk       ),
     .data1  ( 8'd0      ),
-    .addr1  ( { vdump[0], hdump[7:0] } ),
+    .addr1  ( { vdump[0], hrd } ),
     .we1    ( pxl_cen && !hdump[8] ),
     .q1     ( sq        )
 );
 
 // ---------------- bitmap ----------------
-wire [ 7:0] brow = vdump[7:0] - 8'd16;
-assign bmp0_video_addr = { brow, hdump[7:1] };
+wire [ 7:0] brow = (vdump[7:0] ^ {8{flip}}) - 8'd16;
+assign bmp0_video_addr = { brow, hrd[7:1] };
 assign bmp1_video_addr = bmp0_video_addr;
 
 // ---------------- mixer ----------------
@@ -268,7 +272,7 @@ end
 always @(posedge clk) if( pxl_cen ) begin
     tp <= tq;
     sp <= sq;
-    bp <= hdump[0] ? bbyte[3:0] : bbyte[7:4];   // left (even) pixel in the high nibble
+    bp <= hrd[0] ? bbyte[3:0] : bbyte[7:4];   // left (even) pixel in the high nibble
     pal_video_addr <= { 2'd0, idx };
     red   <= pal_video_dout[3:0];
     green <= { pal_video_dout[5:4], pal_video_dout[1:0] };
