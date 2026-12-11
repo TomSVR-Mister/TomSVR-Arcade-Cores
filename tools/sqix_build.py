@@ -10,6 +10,7 @@ H3, T8 = ('b03__02.h3', '9c23cb64'), ('b03__05.t8', 'df326540')
 MCU = ('b03__03.l2', 'f0c3af2b')
 DIPS = [
     '<dip name="Cabinet" bits="0" ids="Upright,Cocktail"/>',
+    '<dip name="Flip Screen" bits="1" ids="On,Off"/>',
     '<dip name="Freeze" bits="2" ids="On,Off"/>',
     '<dip name="Allow Continue" bits="3" ids="Yes,No"/>',
     '<dip name="Coin A" bits="4,5" ids="2C/3C,2C/1C,1C/2C,1C/1C"/>',
