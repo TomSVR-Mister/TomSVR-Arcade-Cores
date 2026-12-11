@@ -228,6 +228,9 @@ _COIN_MODE = [
     '<dip name="Coin A (Mode 1 / Mode 2)" bits="12,13" ids="1C/4C | 1C/6C,1C/2C | 1C/3C,2C/1C,1C/1C"/>',
     '<dip name="Coin B (Mode 1 / Mode 2)" bits="14,15" ids="1C/4C | 1C/6C,1C/2C | 1C/3C,2C/1C,1C/1C"/>',
 ]
-DIPS_NEWFANT = _DSW1 + ['<dip name="Service Mode" bits="10" ids="On,Off"/>'] + _COIN_MODE
+DIPS_NEWFANT = _DSW1 + [
+    '<dip name="Flip Screen" bits="9" ids="On,Off"/>',
+    '<dip name="Service Mode" bits="10" ids="On,Off"/>',
+] + _COIN_MODE
 # Miss World '96, Super Miss World, Fantasia II, WOW New Fantasia, Miss World 2002
 DIPS_MW = _DSW1 + _COIN_MODE
